@@ -14,6 +14,7 @@
 | 读论文草稿 | `docs/chapters/`（第 1–9 章） |
 | 查历史记录与旧口径 | `docs/history/`、`docs/archive/` |
 | 查产物有效性 | [artifacts/README.md](artifacts/README.md) 与 `artifacts/ledger.csv` |
+| 查编号/符号含义 | [docs/symbols.yaml](docs/symbols.yaml)（唯一注册处；AI 会话必读） |
 
 ## 研究结论（4 条，已冻结 2026-11-22）
 
@@ -85,7 +86,7 @@ $PY scripts/test_model.py --dataset_id 200 --split_id 0 --model_id <model_id>
 ```
 Multimodal-Fusion-Model/
 ├── README.md                  # 本文件：项目定位 + 阅读路径 + 快速开始
-├── REPRODUCE.md               # 唯一复现入口（L0–L4 分级，逐条命令）
+├── REPRODUCE.md               # 唯一复现入口（L0–L3 分级，逐条命令）
 ├── requirements.txt
 ├── main.py / run.py           # 运行入口与运行记录封装
 ├── scripts/                   # 实验脚本（数据清洗/划分/训练/测试/OOD/解释/评测）

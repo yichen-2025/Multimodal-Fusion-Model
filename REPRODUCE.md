@@ -650,6 +650,8 @@ C-17、C-26、C-27 属人工盲评支线，不在论文内，未列入本表。
 
 ## 附录 C 术语表
 
+> 机器可读唯一注册处：`docs/symbols.yaml`（AI 会话必读）。本表为人读摘要；新增符号先登记 yaml 再使用，提交前跑 `python tools/lint_symbols.py`。
+
 | 记号 | 含义 |
 |---|---|
 | `dataset_200` | CSE-CIC-IDS2017 的子集编号；10 个已知类 + 留出的 Web Attack 未知类 |

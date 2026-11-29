@@ -1,0 +1,68 @@
+# docs/symbols.yaml —— 符号唯一注册处（机器可读）
+# AI 会话与文档写作前必读；REPRODUCE.md 附录 C 术语表为人读摘要，二者冲突时以本文件为准。
+# 红线：不得修改现有 ID 命名；新增符号先在此登记，再在文档中使用。
+version: "2026-11-29"
+
+# ---- lint 允许的字面编号（逐个列出）----
+allowed:
+  # 结论编号 C-01–C-35：定义唯一来源 docs/claims.md（v2.7 已冻结 C-01–C-30）
+  - "C-01"; "C-02"; "C-03"; "C-04"; "C-05"; "C-06"; "C-07"; "C-08"; "C-09"; "C-10"
+  - "C-11"; "C-12"; "C-13"; "C-14"; "C-15"; "C-16"; "C-17"; "C-18"; "C-19"; "C-20"
+  - "C-21"; "C-22"; "C-23"; "C-24"; "C-25"; "C-26"; "C-27"; "C-28"; "C-29"; "C-30"
+  - "C-31"; "C-32"; "C-33"; "C-34"; "C-35"
+  # 创新点编号 C1–C4（来源：本地《01-创新点与差异化分析》，注意与结论 C-xx 的连字符区分！）
+  - "C1"; "C2"; "C3"; "C4"
+  # 机制/扩展实验编号 E0–E13（定义：REPRODUCE.md 附录 C + docs/00-必读-执行总纲）
+  - "E0"; "E1"; "E2"; "E3"; "E4"; "E5"; "E6"; "E7"; "E8"; "E9"; "E10"; "E11"; "E12"; "E13"
+  # 模型变体（A0* 命令行必须加引号；不是 shell 通配符）
+  - "A0*"; "A0"; "A0_frozen"; "A0*_no_num"; "A0*_no_text"; "A0*_add"; "A0*_attn"; "A0*_last"; "A0*_cti"
+  - "A3"; "A3_adapter"
+  # ⚠️ A0–A3 双重含义之二：triage 四个解释臂（A0 模板 / A1 检索-only / A2 LLM-only / A3 LLM+RAG）
+  #    与变体同名！写作时必须显式写「A3 变体」或「A3 解释臂」（定义：docs/triage_protocol.md）
+  - "A1"; "A2"
+  # 复现等级 L0–L3（L4 预留=台账核对，对应旧 A/B/C/D/E 五级映射）
+  - "L0"; "L1"; "L2"; "L3"; "L4"
+  # GPU 任务编号 G1–G5（定义：docs/00-必读-执行总纲 §任务表；G1 主文本编码 / G2 类描述编码 / G3 可选 7B / G4 扰动推理 / G5 E12 第二数据集编码）
+  - "G1"; "G2"; "G3"; "G4"; "G5"
+  # 里程碑 P0（冻结基线）/ P1（总纲升版）；⚠️ 旧 Phase1 子步骤 P1.1–P1.6 为历史记号
+  - "P0"; "P1"; "P2"; "P1.1"; "P1.2"; "P1.3"; "P1.4"; "P1.5"; "P1.6"
+  # 开集划分非法配置示例 B1/B2/B3（make_openset_split.py 显式报错用例）
+  - "B1"; "B2"; "B3"
+  # triage 五槽卡片槽位 S1–S5；槽位组 K0/K1（定义：docs/triage_protocol.md）
+  - "S1"; "S2"; "S3"; "S4"; "S5"; "K0"; "K1"
+  # 历史/拒绝Variant与补充编号（登记于 2026-11-29 lint 首跑）
+  - "A3_ft"      # BERT 联合微调假变体，C-25 判定不参评
+  - "A0_add"     # 历史命名（加性融合旧称）
+  - "A3_add"     # 历史命名（加性融合旧称）
+  - "G6"         # GPU 任务编号（总纲 v1.10 新增）
+  - "P3"; "P4"   # 里程碑编号（STATE.md 在用）
+
+# ---- lint 允许的流水号模式（开放集合，产物流水号不逐一登记）----
+allowed_patterns:
+  - '^dataset_\d+$'       # 数据集子集编号（主口径 dataset_200；dataset_0/2/3/4/5 为 2026-08 旧口径）
+  - '^model_\d+$'         # 训练产物流水号（不是版本号；model_2013 为重训替代产物）
+  - '^ood_head_\d+$'      # OOD 检测头流水号
+  - '^split_[0-9A-Za-z_]+$'  # 划分编号（主口径 split_openset_0）
+  - '^A[0-3][0-9A-Za-z_*]*_id$'  # 文档中的 model_id 占位符（如 <A3_id>、A0*_id）
+
+# ---- 描述信息（lint 不读取；供人与 AI 理解编号体系）----
+groups:
+  claims:
+    scheme: "C-01 .. C-35"
+    source: "docs/claims.md"
+    note: "引用结论必须带编号、状态与产物路径；带连字符 C-xx，与不带连字符的创新点 C1–C4 严格区分"
+  variants:
+    scheme: "A3 / A0 / A0* / A0_frozen / A0*_no_num / A0*_no_text（+融合对照 _add/_attn/_last/_cti、A3_adapter）"
+    source: "REPRODUCE.md 附录 C"
+    ambiguity: "A0–A3 同时是 triage 四个解释臂的名字（A0 模板/A1 检索-only/A2 LLM-only/A3 LLM+RAG），按上下文必须显式消歧"
+  experiments:
+    scheme: "E0–E13"
+    source: "REPRODUCE.md 附录 C；E12/E13 预注册见 docs/claims.md §5.7/§5.8"
+  levels:
+    scheme: "L0 只读复核 / L1 精确重算 / L2 GPU 复算 / L3 从零重训（L4 台账核对预留）"
+    source: "REPRODUCE.md 附录 C"
+  gpu_tasks:
+    scheme: "G1–G5"
+    source: "docs/00-必读-执行总纲-基于LLM的恶意流量识别研究-下一步方案.md"
+  milestones:
+    scheme: "P0 冻结基线 / P1 总纲升版 / P2 扩展实验；P1.1–P1.6 为 Phase1 历史子步骤（仅存档语境）"
