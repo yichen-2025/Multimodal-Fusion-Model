@@ -148,6 +148,28 @@ ef522fd2dafc8170432adde2be3f67e9424088859c3a8b29c866b48e8934fb66  ood_reports.ta
 
 三个包都能由代码重生成，但不等价于 Release：OOD 头依赖未发布的 backbone，路由报告又依赖 OOD 头，所以新环境里无法脱离 Release 直接重建；自行重生成的行序与哈希可能变化，只能作 B/C 级替代。
 
+### 2.2.1 stage-1-assets-r1 补充资产包（2026-11-29）
+
+按台账 active 范围打包的补充资产（8 包，共约 957 MB），随 Release tag `stage-1-assets-r1` 发布：
+
+| 包 | 内容 |
+|---|---|
+| `saved_models_active_r1.tar.gz`（813 MB） | 43 个台账 active 主干；**含 model_2013 重训 B/C 级替代，不得冒充原 A 级产物引用** |
+| `split_dataset200_r1.tar.gz` | dataset_200 全部划分（主口径 split_openset_0） |
+| `emb_r1.tar.gz` | 语义原型实验嵌入缓存（E3–E9） |
+| `saved_ood_heads_active_r1.tar.gz` | 86 个 active OOD 检测头 |
+| `ood_reports_active_r1.tar.gz` | 87 份 active 开集路由报告 |
+| `test_reports_active_r1.tar.gz` | 29 份 active 闭集测试报告 |
+| `explanation_active_r1.tar.gz` | active 解释与解释评测产物 |
+| `artifacts_ledger_r1.tar.gz` | 产物台账 |
+
+下载后一键自检（CPU 即可，含解压与口径核对）：
+
+```bash
+python tools/verify_repro.py --assets-dir <资产目录> --extract <解压目录> --deep
+# 期望输出：哈希 8 包全过、train/val/test = 6362/960/2040、台账 digest 抽样通过、ALL PASS
+```
+
 ### 2.3 未发布的资产（部分结论必需）
 
 以下三类不在 git 也不在 Release 中，需要向作者索取打包，或按 §8 重建：
