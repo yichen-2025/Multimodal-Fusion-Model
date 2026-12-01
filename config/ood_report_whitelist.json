@@ -1,0 +1,40 @@
+{
+ "_meta": {
+  "source": "results/2026-11-03/bootstrap_ood_ci_fair_encoder_n5.json",
+  "protocol": "n5 paired (C-25 判据口径)",
+  "note": "oid -> 报告文件名 的逐头锁定；bootstrap_ood_ci.py 默认按此取报告，禁止 newest-wins",
+  "n_heads": 30
+ },
+ "pins": {
+  "10": "ood_routing_20261103_092412.json",
+  "15": "ood_routing_20261027_082918.json",
+  "16": "ood_routing_20261027_083256.json",
+  "14": "ood_routing_20261103_092627.json",
+  "17": "ood_routing_20261027_083553.json",
+  "18": "ood_routing_20261027_083840.json",
+  "92": "ood_routing_20261105_203805.json",
+  "95": "ood_routing_20261105_204555.json",
+  "12": "ood_routing_20261103_092454.json",
+  "19": "ood_routing_20261027_084125.json",
+  "20": "ood_routing_20261027_084410.json",
+  "13": "ood_routing_20261103_092545.json",
+  "21": "ood_routing_20261027_084655.json",
+  "22": "ood_routing_20261028_093946.json",
+  "39": "ood_routing_20261103_094055.json",
+  "42": "ood_routing_20261103_094119.json",
+  "45": "ood_routing_20261103_094157.json",
+  "80": "ood_routing_20261105_202514.json",
+  "83": "ood_routing_20261105_202809.json",
+  "50": "ood_routing_20261105_133317.json",
+  "53": "ood_routing_20261105_134110.json",
+  "56": "ood_routing_20261105_134902.json",
+  "59": "ood_routing_20261105_135640.json",
+  "62": "ood_routing_20261105_140420.json",
+  "65": "ood_routing_20261105_141200.json",
+  "68": "ood_routing_20261105_141804.json",
+  "71": "ood_routing_20261105_142057.json",
+  "74": "ood_routing_20261105_142345.json",
+  "86": "ood_routing_20261105_203044.json",
+  "89": "ood_routing_20261105_203334.json"
+ }
+}

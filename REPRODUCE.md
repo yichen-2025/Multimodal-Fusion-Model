@@ -409,7 +409,7 @@ $PY scripts/bootstrap_ood_ci.py --n_boot 4000 --seed 20261028 --out $REPRO/boots
 | C-23 | A0_frozen − A0\* | +3.47 [+2.96, +3.99] / −2.68 [−5.29, −0.08] / −7.57 [−10.74, −4.39] |
 | C-24 | A3_adapter − A3 | +0.60 / −3.74 / −1.72，全跨零 |
 
-注意：`bootstrap_ood_ci.py` 复现的是 sample 级重采样口径，与 C-25 的 n5 配对 t-CI 不是同一口径，不得混用。
+注意（2026-12-01 白名单修正）：`bootstrap_ood_ci.py` 默认按 `config/ood_report_whitelist.json`（30 头逐头锁定的报告文件名，提取自 n5 冻结产物）取报告，不再"目录里取最新"。白名单模式下重算与 `results/2026-11-03/bootstrap_ood_ci_fair_encoder_n5.json` **逐位一致**（`A3−A0*` tpr point −1.87pp、`ci_sample_plus_seed` 与 p=0.549 全对齐；2026-12-01 全配对 0 处不一致）。`--no-whitelist` 恢复旧的 newest-wins 行为，仅供调试（目录中 30/30 头存在 2–3 份报告，该行为随时可能取错）。C-25 两条数字分工：t-CI [−8.85, +12.59] 出自 `ood_multiseed_fair_encoder_n5.json` 配对 t 检验；bootstrap p=0.549 出自本脚本（n5 配对口径）——引用不得混写。
 
 ### 6.4 检索（C-11、C-12）
 

@@ -42,6 +42,26 @@ VARIANTS = {
 REQUIRED_VARIANTS = {"A0*_no_num", "A0*", "A0*_add", "A0*_attn", "A3"}
 
 
+WHITELIST_PATH = os.path.join(PROJECT_ROOT, "config", "ood_report_whitelist.json")
+
+
+def load_whitelist(path=WHITELIST_PATH):
+    """oid(str) -> 报告文件名。来自冻结 n5 产物登记，保证与 C-25 口径逐位一致。"""
+    if not os.path.exists(path):
+        return None
+    return json.load(open(path, encoding="utf-8"))["pins"]
+
+
+def pinned_report(ood_id, pins):
+    name = pins.get(str(ood_id))
+    if name is None:
+        return None
+    path = os.path.join(OOD_DIR, name)
+    if not os.path.exists(path):
+        raise SystemExit("白名单锁定的报告缺失: %s -> %s" % (ood_id, name))
+    return (name, name, json.load(open(path, encoding="utf-8")))
+
+
 def newest_report(ood_id):
     best = None
     for path in glob.glob(os.path.join(OOD_DIR, "ood_routing_*.json")):
@@ -115,12 +135,27 @@ def main():
     genuine_mask = (origin == 0) | (origin == 1)
     y_genuine = (origin == 1).astype(int)
 
+    ap_early = argparse.ArgumentParser(add_help=False)
+    ap_early.add_argument("--no-whitelist", action="store_true",
+                          help="忽略白名单，恢复按目录取最新报告的旧行为（仅调试用）")
+    ap_early.add_argument("--whitelist", type=str, default=WHITELIST_PATH)
+    pre, _ = ap_early.parse_known_args()
+    pins = None if pre.no_whitelist else load_whitelist(pre.whitelist)
+    if pins is None:
+        print("[警告] 未使用白名单，按目录取每头最新报告（口径可能与冻结值不一致）",
+              file=sys.stderr)
+
     runs = {}
     missing = []
+    unpinned = []
     for v, oids in VARIANTS.items():
         runs[v] = []
         for oid in oids:
-            hit = newest_report(oid)
+            hit = pinned_report(oid, pins) if pins is not None else None
+            if hit is None:
+                if pins is not None and str(oid) not in pins:
+                    unpinned.append(oid)
+                hit = newest_report(oid)
             if hit is None:
                 missing.append((v, oid))
                 continue
@@ -135,6 +170,8 @@ def main():
         if hard:
             raise SystemExit("缺报告: %s" % (hard,))
         print("[警告] 以下新变体尚未训练，本轮跳过: %s" % (missing,), file=sys.stderr)
+    if unpinned:
+        print("[警告] 以下头不在白名单内，回退取最新报告: %s" % (unpinned,), file=sys.stderr)
     runs = {v: rs for v, rs in runs.items() if rs}
 
     # 1) 复算校验：全样本上必须与报告数值一致
