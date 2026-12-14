@@ -249,6 +249,8 @@
 
 **边界**：不与 C-25 数字混算；两档数据集分别判定、分别写；CI 跨零只能写「未检出增益」，**不得**写「证明无增益」。
 
+**附录（2026-12-14，跑数前锁定）**：第一档 CIC-IDS2018 的留出家族锁定为 `Web Attack`（= Brute Force -Web / Brute Force -XSS / SQL Injection 合并家族，`dataset_schemas/cicids2018.py` MERGED_LABEL_MAPPING 编码 9）。理由：与 dataset_200 的 Web Attack 留出在语义上平行，跨数据集开集划分可比性最强。样本量待真实 CSV 下载后以 `validate_dataset_schema.py` 输出复核；若实际样本量不支持开集评估，按 §5.7 边界另行登记后再议，**不得静默更换家族**。
+
 ### 5.8 C-32 预注册：E13 模型家族（2026-11-22，**跑数前**）
 
 > 依据：执行总纲 v1.10 §5 E13。**门槛在跑数前锁定。**

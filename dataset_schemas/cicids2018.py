@@ -86,7 +86,8 @@ TEXT_FEATURES = [
 #   "Web Attack"（= Brute Force -Web + XSS + SQL Injection，样本量小）
 #   "Bot"（独立家族，样本量中等）
 # 锁定后须回写 claims.md §5.7 附录登记，然后才能通过 validate_against_csv。
-UNKNOWN_HOLDOUT = None
+# 已锁定（2026-12-14，跑数前）：Web Attack —— 详见 claims.md §5.7 附录。
+UNKNOWN_HOLDOUT = "Web Attack"
 
 
 def build_schema() -> DatasetSchema:
