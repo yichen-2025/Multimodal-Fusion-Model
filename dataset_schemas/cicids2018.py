@@ -1,0 +1,107 @@
+"""CIC-IDS2018 schema 草案（E12 第一档，claims.md §5.7 / C-31）。
+
+数据来源：CIC "Processed Traffic Data for ML Algorithms"（匿名 S3 ca-central-1，
+仅下载该子目录 CSV，不下载原始 pcap）；数据存放 data/cicids2018/（gitignore，不入库）。
+
+状态：DRAFT —— 列清单与标签映射基于 CICFlowMeter 公开口径，属预期值；
+必须先经 validate_against_csv() 对真实 CSV 校验通过、并锁定 unknown_holdout
+（跑数前须回写 claims §5.7 附录登记留出家族选择），才允许用于训练/划分。
+"""
+
+from utils.schema_registry import DatasetSchema, register
+
+# 数据目录（不入库；不得与 processed_dataset 混放）
+CSV_DIR = "data/cicids2018"
+
+# CICFlowMeter 标识符/标签列（语义与 dataset_200 的 EXCLUDED_COLUMNS 同集合；
+# 列名以真实 CSV 为准，validate_against_csv 校验时不匹配即失败）
+EXCLUDED_COLUMNS = {
+    "Flow ID",
+    "Source IP",
+    "Source Port",
+    "Destination IP",
+    "Destination Port",
+    "Timestamp",
+    "Label",
+    "text_description",
+}
+
+# 标签映射草案：CIC-IDS2018 processed CSV 的 Label 取值（官方拼写，含 Infilteration 原始拼写错误）
+RAW_LABEL_MAPPING = {
+    "Benign": 0,
+    "FTP-BruteForce": 1,
+    "SSH-Bruteforce": 2,
+    "DoS attacks-GoldenEye": 3,
+    "DoS attacks-Slowloris": 4,
+    "DoS attacks-Slowhttptest": 5,
+    "DoS attacks-Hulk": 6,
+    "Bot": 7,
+    "Infilteration": 8,
+    "Brute Force -Web": 9,
+    "Brute Force -XSS": 10,
+    "SQL Injection": 11,
+}
+
+# 合并后训练口径（草案）：Web 三类合并为 Web Attack 家族；合并阈值规则与 dataset_200 一致
+MERGED_LABEL_MAPPING = {
+    "Benign": 0,
+    "FTP-BruteForce": 1,
+    "SSH-Bruteforce": 2,
+    "DoS attacks-GoldenEye": 3,
+    "DoS attacks-Slowloris": 4,
+    "DoS attacks-Slowhttptest": 5,
+    "DoS attacks-Hulk": 6,
+    "Bot": 7,
+    "Infilteration": 8,
+    "Web Attack": 9,          # ← Brute Force -Web / Brute Force -XSS / SQL Injection
+}
+
+# 文本分支：与 dataset_200 同一 20 字段口径（numeric_template 同源设定），
+# 实际可保留字段以真实 CSV 列名交集为准（validate 阶段强制校验）
+TEXT_FEATURES = [
+    "Destination Port",
+    "Protocol",
+    "Flow Duration",
+    "Total Fwd Packets",
+    "Total Backward Packets",
+    "Total Length of Fwd Packets",
+    "Total Length of Bwd Packets",
+    "Flow Bytes/s",
+    "Flow Packets/s",
+    "Flow IAT Mean",
+    "Flow IAT Std",
+    "Flow IAT Max",
+    "Fwd IAT Mean",
+    "Bwd IAT Mean",
+    "Average Packet Size",
+    "Down/Up Ratio",
+    "SYN Flag Count",
+    "ACK Flag Count",
+    "PSH Flag Count",
+    "URG Flag Count",
+]
+
+# ⚠️ 开集留出家族：跑数前必须锁定。
+# 候选（与 dataset_200 的 Web Attack 留出在语义上平行）：
+#   "Web Attack"（= Brute Force -Web + XSS + SQL Injection，样本量小）
+#   "Bot"（独立家族，样本量中等）
+# 锁定后须回写 claims.md §5.7 附录登记，然后才能通过 validate_against_csv。
+UNKNOWN_HOLDOUT = None
+
+
+def build_schema() -> DatasetSchema:
+    return DatasetSchema(
+        dataset_id=1,
+        key="dataset_cicids2018",
+        display_name="CIC-IDS2018（E12 第一档）",
+        csv_dir=CSV_DIR,
+        excluded_columns=set(EXCLUDED_COLUMNS),
+        text_features=list(TEXT_FEATURES),
+        text_format="numeric_template",
+        label_mapping=dict(RAW_LABEL_MAPPING),
+        merged_label_mapping=dict(MERGED_LABEL_MAPPING),
+        unknown_holdout=UNKNOWN_HOLDOUT,
+    )
+
+
+register(build_schema())

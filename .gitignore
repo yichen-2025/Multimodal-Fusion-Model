@@ -79,3 +79,6 @@ results/repro_*/
 release_assets/
 *.tar.gz
 .tmp/
+
+# E12 第二数据集原始数据（不入库，与 data/cti 同规则）
+data/cicids2018/

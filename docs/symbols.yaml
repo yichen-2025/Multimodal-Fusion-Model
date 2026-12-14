@@ -37,6 +37,10 @@ allowed:
   - "G6"         # GPU 任务编号（总纲 v1.10 新增）
   - "P3"; "P4"   # 里程碑编号（STATE.md 在用）
 
+  - "dataset_cicids2018"  # E12 第一档数据集 schema key（dataset_schemas/cicids2018.py）
+  - "exp/robustness"      # E12/E13 扩展实验分支（备份锚点 tag pre-e12e13-baseline）
+  - "pre-e12e13-baseline" # 扩展实验前的基线备份 tag（39f1438）
+
 # ---- lint 允许的流水号模式（开放集合，产物流水号不逐一登记）----
 allowed_patterns:
   - '^dataset_\d+$'       # 数据集子集编号（主口径 dataset_200；dataset_0/2/3/4/5 为 2026-08 旧口径）
