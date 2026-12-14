@@ -82,3 +82,7 @@ release_assets/
 
 # E12 第二数据集原始数据（不入库，与 data/cti 同规则）
 data/cicids2018/
+
+# L0 自检运行态（本地生成/下载，不入库；verify_repro.py 原地读写）
+/SHA256SUMS
+/.verify_extracted
