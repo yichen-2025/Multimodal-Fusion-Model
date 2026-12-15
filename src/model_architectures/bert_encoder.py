@@ -1,5 +1,6 @@
 import os
 
+import numpy as np
 import torch
 import torch.nn as nn
 from transformers import AutoModel, AutoTokenizer
@@ -32,8 +33,23 @@ class BertEncoder(nn.Module):
             force_cpu (bool): 强制使用CPU运行，即使CUDA可用
         """
         super().__init__()
-        
+
         model_path = local_model_path if local_model_path is not None else bert_model_name
+
+        # E12 准备专用缓存模式：E12_EMB_CACHE 指向预计算嵌入 npy 时跳过模型加载。
+        # 500MB 级无卡容器内 split_modality（红线不可改）需要 BERT 嵌入，
+        # 由入口脚本先以小 batch 预计算落盘，本类直接返回缓存行。
+        # 未设置 E12_EMB_CACHE 时本分支不生效，行为与历史完全一致（零变化）。
+        self._emb_cache = None
+        _cache = os.environ.get("E12_EMB_CACHE")
+        if _cache and os.path.exists(_cache):
+            self._emb_cache = np.load(_cache)
+            self.device = torch.device("cpu")
+            self.batch_size = batch_size
+            self.hidden_size = int(self._emb_cache.shape[1])
+            print(f"BERT编码器[缓存模式]: rows={self._emb_cache.shape[0]} "
+                  f"dim={self.hidden_size}（跳过模型加载）")
+            return
         
         self.bert = AutoModel.from_pretrained(model_path, local_files_only=(local_model_path is not None),
                                               low_cpu_mem_usage=True)  # mmap 增量载入，消除 state dict 双缓冲峰值（500MB 级无卡容器 E12 准备）
@@ -82,6 +98,13 @@ class BertEncoder(nn.Module):
         """
         if isinstance(text_descriptions, str):
             text_descriptions = [text_descriptions]
+
+        if self._emb_cache is not None:
+            if len(text_descriptions) != len(self._emb_cache):
+                raise ValueError(
+                    f"[缓存模式] 文本数 {len(text_descriptions)} != 缓存行数 "
+                    f"{len(self._emb_cache)}，行序可能不一致，禁止静默错位")
+            return torch.from_numpy(self._emb_cache)
 
         max_length = TEXT_MAX_LENGTH if max_length is None else max_length
         all_embeddings = []

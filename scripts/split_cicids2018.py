@@ -22,11 +22,19 @@ from utils.flow_features import (  # noqa: E402
     EXCLUDED_COLUMNS,
     TEXT_FEATURES,
     assert_finite,
+    generate_text_description,
     select_numeric_columns,
 )
 from utils.schema_registry import get_schema_by_key  # noqa: E402
-from scripts.split_modality import split_modality  # noqa: E402
+import gc  # noqa: E402
+import os  # noqa: E402
 
+import torch  # noqa: E402
+
+from scripts.split_modality import split_modality  # noqa: E402
+from src.model_architectures.bert_encoder import BertEncoder  # noqa: E402
+
+BERT_MODEL_PATH = PROJECT_ROOT / "models" / "bert"
 INPUT_CSV = PROJECT_ROOT / "processed_dataset" / "dataset_1.csv"
 
 
@@ -78,7 +86,26 @@ def main():
     df = pd.read_csv(INPUT_CSV)
     print(f"载入 {INPUT_CSV}: {df.shape[0]} 行 × {df.shape[1]} 列 (rss={_rss_mb()}MB)")
     num_classes, numeric_dim = preflight(df)
-    print(f"前置断言全部通过 (rss={_rss_mb()}MB)，转调 split_modality(dataset_id=1, split_id=0) ...\n")
+    print(f"前置断言全部通过 (rss={_rss_mb()}MB)")
+    # 预计算 BERT 嵌入缓存（E12_EMB_CACHE 已设置且文件缺失时执行；
+    # 500MB 级无卡容器：先小 batch 编码落盘并释放模型，再让红线脚本走缓存模式）
+    cache_path = os.environ.get("E12_EMB_CACHE")
+    if cache_path and not os.path.exists(cache_path):
+        bs = int(os.environ.get("E12_CPU_BATCH", "4"))
+        print(f"[预计算] 生成 BERT 嵌入缓存 {cache_path}（batch={bs}）...")
+        texts = df.apply(generate_text_description, axis=1).tolist()
+        enc = BertEncoder(local_model_path=str(BERT_MODEL_PATH), batch_size=bs)
+        enc.eval()
+        with torch.no_grad():
+            embs = enc(texts)
+        arr = embs.cpu().numpy().astype(np.float32)
+        np.save(cache_path, arr)
+        print(f"[预计算] 缓存落盘 {arr.shape} (rss={_rss_mb()}MB)")
+        del enc, embs, arr, texts
+        gc.collect()
+    elif cache_path:
+        print(f"[缓存] 使用已有嵌入缓存 {cache_path}")
+    print("转调 split_modality(dataset_id=1, split_id=0) ...\n")
     split_modality(dataset_id=1, split_id=0)
     print("\n完成。后续: make_openset_split --dataset_id 1 --source_split_id 0 "
           f"--hold_out_classes {MERGED_LABEL_MAPPING['Web Attack']} ...")
