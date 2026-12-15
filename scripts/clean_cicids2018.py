@@ -39,6 +39,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from dataset_schemas.cicids2018 import (  # noqa: E402
     CANONICAL_RENAME,
+    FILE_EXTRA_EXCLUDED_COLUMNS,
     KNOWN_GLITCH_LABELS,
     MERGED_LABEL_MAPPING,
     RAW_COLUMNS,
@@ -66,6 +67,32 @@ WHITELIST_SET = set(RAW_COLUMNS)
 RAW_TO_CODE = {
     raw: MERGED_LABEL_MAPPING[family] for raw, family in RAW_FAMILY.items()
 }
+
+
+def rss_mb() -> int:
+    try:
+        with open("/proc/self/status") as f:
+            for line in f:
+                if line.startswith("VmRSS"):
+                    return int(line.split()[1]) // 1024
+    except OSError:
+        pass
+    return -1
+
+
+def strip_glitch_lines(src: Path, dst: Path) -> int:
+    """行过滤剥掉表头残留脏行（以 ',Label' 结尾的行，含首行表头保留）。"""
+    removed = 0
+    with src.open("r", errors="replace") as fin, dst.open("w") as fout:
+        for i, line in enumerate(fin):
+            if i == 0:
+                fout.write(line)
+                continue
+            if line.rstrip("\r\n").endswith(",Label"):
+                removed += 1
+                continue
+            fout.write(line)
+    return removed
 
 
 def parse_args():
@@ -143,7 +170,24 @@ def main():
         archive_path = ARCHIVE_DIR / f.name
         archive_started = False
         print(f"\n=== {f.name} ===", flush=True)
-        for i, chunk in enumerate(pd.read_csv(f, chunksize=CHUNK_SIZE, dtype=str)):
+        if f.name in FILE_EXTRA_EXCLUDED_COLUMNS:
+            # 大文件（3.8GB）：先剥脏行再 float32 直读（str 对象 churn 会 RSS 碎片化，
+            # 无卡模式 500MB cgroup 下实测 DONE_137；float32 块 ~17MB 无此问题）
+            tmp = CSV_DIR / f"_stripped_{f.name}"
+            n_strip = strip_glitch_lines(f, tmp)
+            stats["glitch_rows"] += n_strip
+            print(f"  行过滤剥离脏行 {n_strip}，改 float32 直读", flush=True)
+            read_path = tmp
+            dt = {c: "float32" for c in NUMERIC_COLS}
+            dt["Label"] = "str"
+            extra_names = FILE_EXTRA_EXCLUDED_COLUMNS[f.name]
+            dt.update({c: "str" for c in extra_names})
+            reader = pd.read_csv(read_path, chunksize=50_000, dtype=dt,
+                                 keep_default_na=True)
+        else:
+            read_path = f
+            reader = pd.read_csv(read_path, chunksize=CHUNK_SIZE, dtype=str)
+        for i, chunk in enumerate(reader):
             arr, codes, feats_df, codes_series = clean_chunk(chunk, f.name, stats)
             if arr.shape[0] == 0:
                 continue
@@ -166,10 +210,14 @@ def main():
                     archive_started = True
                 else:
                     out.to_csv(archive_path, index=False, mode="a", header=False)
-            if (i + 1) % 80 == 0:
-                print(f"  chunk {i+1}: 累计保留 {stats['kept_rows']}", flush=True)
+            if (i + 1) % 20 == 0:
+                gc.collect()
+                print(f"  chunk {i+1}: 累计保留 {stats['kept_rows']} / rss={rss_mb()}MB",
+                      flush=True)
         file_stats[f.name] = stats
         gc.collect()
+        if read_path != f:
+            read_path.unlink(missing_ok=True)
         print(f"  保留 {stats['kept_rows']} 行 / 脏行 {stats['glitch_rows']} / "
               f"NaN-inf 行 {stats['naninf_rows']} / 额外列行 {stats['extra_col_rows']}",
               flush=True)
