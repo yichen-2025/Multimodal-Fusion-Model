@@ -55,6 +55,14 @@ class BertEncoder(nn.Module):
         else:
             self.device = torch.device("cpu")
             print(f"BERT编码器已加载到CPU，批次大小: {batch_size}")
+        try:
+            with open("/proc/self/status") as f:
+                for line in f:
+                    if line.startswith("VmRSS"):
+                        print(f"[rss] 编码器载入完成: {int(line.split()[1]) // 1024}MB")
+                        break
+        except OSError:
+            pass
         
         self.hidden_size = self.bert.config.hidden_size
 

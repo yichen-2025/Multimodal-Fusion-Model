@@ -64,13 +64,21 @@ def preflight(df):
     return len(known_codes), len(numeric)
 
 
+def _rss_mb():
+    with open("/proc/self/status") as f:
+        for line in f:
+            if line.startswith("VmRSS"):
+                return int(line.split()[1]) // 1024
+    return -1
+
+
 def main():
     if not INPUT_CSV.exists():
         raise FileNotFoundError(f"{INPUT_CSV} 不存在，先运行 scripts/clean_cicids2018.py")
     df = pd.read_csv(INPUT_CSV)
-    print(f"载入 {INPUT_CSV}: {df.shape[0]} 行 × {df.shape[1]} 列")
+    print(f"载入 {INPUT_CSV}: {df.shape[0]} 行 × {df.shape[1]} 列 (rss={_rss_mb()}MB)")
     num_classes, numeric_dim = preflight(df)
-    print("前置断言全部通过，转调 split_modality(dataset_id=1, split_id=0) ...\n")
+    print(f"前置断言全部通过 (rss={_rss_mb()}MB)，转调 split_modality(dataset_id=1, split_id=0) ...\n")
     split_modality(dataset_id=1, split_id=0)
     print("\n完成。后续: make_openset_split --dataset_id 1 --source_split_id 0 "
           f"--hold_out_classes {MERGED_LABEL_MAPPING['Web Attack']} ...")
