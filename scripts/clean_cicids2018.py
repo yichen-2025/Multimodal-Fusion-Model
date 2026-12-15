@@ -24,6 +24,7 @@
 """
 
 import argparse
+import gc
 import random
 import sys
 import time
@@ -53,7 +54,8 @@ CSV_DIR = PROJECT_ROOT / "data" / "cicids2018"
 ARCHIVE_DIR = PROJECT_ROOT / "data_cleaned" / "cicids2018"
 OUTPUT_CSV = PROJECT_ROOT / "processed_dataset" / "dataset_1.csv"
 
-CHUNK_SIZE = 100_000
+CHUNK_SIZE = 25_000    # 2GB 内存约束：dtype=str 读取时对象块 ≈100MB/块，
+                       # 100k 块会 OOM（首次运行 DONE_137 实证）
 POOL_CAP = 5000        # 每类 reservoir 容量
 TARGET_PER_CLASS = 769 # 13 类 × 769 = 9997 ≈ dataset_200 的 9999 行量级
 SEED = 42
@@ -141,7 +143,7 @@ def main():
         archive_path = ARCHIVE_DIR / f.name
         archive_started = False
         print(f"\n=== {f.name} ===", flush=True)
-        for i, chunk in enumerate(pd.read_csv(f, chunksize=CHUNK_SIZE)):
+        for i, chunk in enumerate(pd.read_csv(f, chunksize=CHUNK_SIZE, dtype=str)):
             arr, codes, feats_df, codes_series = clean_chunk(chunk, f.name, stats)
             if arr.shape[0] == 0:
                 continue
@@ -164,9 +166,10 @@ def main():
                     archive_started = True
                 else:
                     out.to_csv(archive_path, index=False, mode="a", header=False)
-            if (i + 1) % 20 == 0:
+            if (i + 1) % 80 == 0:
                 print(f"  chunk {i+1}: 累计保留 {stats['kept_rows']}", flush=True)
         file_stats[f.name] = stats
+        gc.collect()
         print(f"  保留 {stats['kept_rows']} 行 / 脏行 {stats['glitch_rows']} / "
               f"NaN-inf 行 {stats['naninf_rows']} / 额外列行 {stats['extra_col_rows']}",
               flush=True)
