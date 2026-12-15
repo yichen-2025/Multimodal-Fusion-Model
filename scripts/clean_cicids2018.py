@@ -158,7 +158,7 @@ def main():
             # 全量存档（规范列名 + merged 编码）
             if not args.no_archive:
                 out = feats_df.rename(columns=CANONICAL_RENAME).copy()
-                out["Label"] = codes_series.to_numpy()
+                out["Label"] = codes
                 if not archive_started:
                     out.to_csv(archive_path, index=False, mode="w", header=True)
                     archive_started = True
