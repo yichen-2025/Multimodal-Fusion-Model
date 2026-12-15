@@ -145,9 +145,11 @@ def validate_against_csv(schema: DatasetSchema, csv_path: str) -> List[str]:
         raise SchemaNotValidatedError(
             f"{schema.key}: unknown_holdout 未锁定（claims §5.7 要求跑数前留出 1 个未知家族），"
             f"禁止校验通过/生成划分")
-    if schema.unknown_holdout not in schema.label_mapping:
+    # 留出家族是合并后口径（如 "Web Attack"），查 merged_label_mapping（无合并则回退 raw）
+    holdout_mapping = schema.merged_label_mapping or schema.label_mapping
+    if schema.unknown_holdout not in holdout_mapping:
         raise ValueError(f"{schema.key}: unknown_holdout={schema.unknown_holdout!r} "
-                         f"不在标签映射中")
+                         f"不在标签映射中（merged 口径）")
 
     # ⑥ 模板文本禁词
     sample = head.iloc[0]
