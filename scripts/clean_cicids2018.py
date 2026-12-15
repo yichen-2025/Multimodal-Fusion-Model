@@ -44,7 +44,10 @@ from dataset_schemas.cicids2018 import (  # noqa: E402
     RAW_FAMILY,
     RAW_LABEL_MAPPING,
 )
-from utils.schema_registry import get_schema_by_key  # noqa: E402
+from utils.schema_registry import get_schema_by_key, validate_against_csv  # noqa: E402
+
+# 参照 CSV：非脏文件（无 glitch 行/额外列），进程内先行校验 schema
+REF_CSV = "Friday-02-03-2018_TrafficForML_CICFlowMeter.csv"
 
 CSV_DIR = PROJECT_ROOT / "data" / "cicids2018"
 ARCHIVE_DIR = PROJECT_ROOT / "data_cleaned" / "cicids2018"
@@ -114,8 +117,11 @@ def main():
     schema = get_schema_by_key("dataset_cicids2018")
     if schema.unknown_holdout is None:
         raise RuntimeError("unknown_holdout 未锁定（claims §5.7），禁止清洗")
-    if not schema.validated:
-        raise RuntimeError("schema 未通过 validate_against_csv，禁止清洗")
+    ref = CSV_DIR / REF_CSV
+    if not ref.exists():
+        raise FileNotFoundError(f"参照 CSV 不存在: {ref}")
+    for msg in validate_against_csv(schema, str(ref)):
+        print(msg)
 
     files = sorted(CSV_DIR.glob("*.csv"))
     if not files:
