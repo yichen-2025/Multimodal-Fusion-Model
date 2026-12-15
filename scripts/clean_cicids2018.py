@@ -60,6 +60,7 @@ CHUNK_SIZE = 8_000     # 无卡模式实测容器仅 ~500MB RAM（非计划预�
 POOL_CAP = 5000        # 每类 reservoir 容量
 TARGET_PER_CLASS = 769 # 13 类 × 769 = 9997 ≈ dataset_200 的 9999 行量级
 SEED = 42
+STATE_PATH = Path("/root/autodl-tmp/cicids2018_clean_state.pkl")
 
 NUMERIC_COLS = [c for c in RAW_COLUMNS if c not in ("Timestamp", "Label")]
 WHITELIST_SET = set(RAW_COLUMNS)
@@ -152,7 +153,8 @@ def main():
     for msg in validate_against_csv(schema, str(ref)):
         print(msg)
 
-    files = sorted(CSV_DIR.glob("*.csv"))
+    files = [f for f in sorted(CSV_DIR.glob("*.csv"))
+             if not f.name.startswith("_")]
     if not files:
         raise FileNotFoundError(f"未找到 CSV: {CSV_DIR}")
 
@@ -160,6 +162,23 @@ def main():
     pools = defaultdict(list)      # merged_code -> list[(np.ndarray float32 78,)]
     pool_seen = defaultdict(int)   # 每类已见行数（reservoir 分母）
     file_stats = {}
+    done_names = []
+
+    import pickle
+    if STATE_PATH.exists():
+        state = pickle.load(STATE_PATH.open("rb"))
+        if state["files_done"] == [f.name for f in files][:len(state["files_done"])]:
+            pools = defaultdict(list,
+                {int(k): v for k, v in state["pools"].items()})
+            pool_seen = defaultdict(int,
+                {int(k): v for k, v in state["pool_seen"].items()})
+            rng = state["rng"]
+            file_stats = state["file_stats"]
+            done_names = state["files_done"]
+            files = files[len(done_names):]
+            print(f"断点续跑：跳过已完成 {len(done_names)} 个文件", flush=True)
+        else:
+            print("状态文件与文件列表不匹配，忽略", flush=True)
 
     if not args.no_archive:
         ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
@@ -218,6 +237,12 @@ def main():
         gc.collect()
         if read_path != f:
             read_path.unlink(missing_ok=True)
+        done_names.append(f.name)
+        with STATE_PATH.open("wb") as fh:
+            pickle.dump({"files_done": done_names, "pools": dict(pools),
+                         "pool_seen": dict(pool_seen), "rng": rng,
+                         "file_stats": file_stats}, fh)
+        print(f"  [checkpoint] 已完成 {len(done_names)}/10 文件", flush=True)
         print(f"  保留 {stats['kept_rows']} 行 / 脏行 {stats['glitch_rows']} / "
               f"NaN-inf 行 {stats['naninf_rows']} / 额外列行 {stats['extra_col_rows']}",
               flush=True)
@@ -272,6 +297,7 @@ def main():
     print(f"\n写出 {OUTPUT_CSV}（{len(out)} 行 × {out.shape[1]} 列）")
     print(f"numeric_dim={out.shape[1]-1}, unknown_holdout={schema.unknown_holdout}"
           f"(code={holdout_code})")
+    STATE_PATH.unlink(missing_ok=True)
     print(f"耗时 {time.time()-t0:.0f}s")
 
 
