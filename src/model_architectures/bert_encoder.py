@@ -1,3 +1,5 @@
+import os
+
 import torch
 import torch.nn as nn
 from transformers import AutoModel, AutoTokenizer
@@ -38,6 +40,11 @@ class BertEncoder(nn.Module):
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=(local_model_path is not None))
         
         self.batch_size = batch_size
+        # 500MB 级无卡容器（E12 准备）专用钳制：E12_CPU_BATCH 设置时压低有效批次，
+        # 降低 CPU 推理激活内存峰值。不设置该环境变量时行为与历史完全一致（零变化）。
+        _cap = os.environ.get("E12_CPU_BATCH")
+        if _cap:
+            self.batch_size = min(self.batch_size, max(1, int(_cap)))
         
         if not force_cpu and torch.cuda.is_available():
             self.device = torch.device("cuda")
