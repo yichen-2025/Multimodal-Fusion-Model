@@ -86,3 +86,4 @@ data/cicids2018/
 # L0 自检运行态（本地生成/下载，不入库；verify_repro.py 原地读写）
 /SHA256SUMS
 /.verify_extracted
+data_cleaned/
