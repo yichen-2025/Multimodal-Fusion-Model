@@ -35,7 +35,8 @@ class BertEncoder(nn.Module):
         
         model_path = local_model_path if local_model_path is not None else bert_model_name
         
-        self.bert = AutoModel.from_pretrained(model_path, local_files_only=(local_model_path is not None))
+        self.bert = AutoModel.from_pretrained(model_path, local_files_only=(local_model_path is not None),
+                                              low_cpu_mem_usage=True)  # mmap 增量载入，消除 state dict 双缓冲峰值（500MB 级无卡容器 E12 准备）
         
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=(local_model_path is not None))
         
