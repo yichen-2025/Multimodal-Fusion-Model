@@ -196,11 +196,11 @@ def main():
                 pool_seen[code] += 1
                 pool = pools[code]
                 if len(pool) < POOL_CAP:
-                    pool.append(row)
+                    pool.append(row.copy())   # copy() 断开视图：否则视图钉住整个块基数组（~17MB/块），RSS 线性涨到 OOM
                 else:
                     j = rng.randint(0, pool_seen[code] - 1)
                     if j < POOL_CAP:
-                        pool[j] = row
+                        pool[j] = row.copy()
             # 全量存档（规范列名 + merged 编码）
             if not args.no_archive:
                 out = feats_df.rename(columns=CANONICAL_RENAME).copy()
