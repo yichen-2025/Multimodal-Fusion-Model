@@ -9,6 +9,7 @@
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -51,7 +52,10 @@ def main():
     with torch.no_grad():
         embs = enc(texts)
     arr = embs.cpu().numpy().astype(np.float32)
-    np.save(out_path, arr)
+    with open(out_path, "wb") as f:
+        np.save(f, arr)
+        f.flush()
+        os.fsync(f.fileno())  # autodl-tmp 网络盘写入会异步丢失，强制落盘
     print(f"saved {out_path} shape={arr.shape}", flush=True)
 
 
