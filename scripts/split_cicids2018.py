@@ -29,13 +29,10 @@ from utils.schema_registry import get_schema_by_key  # noqa: E402
 import gc  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
+import sys  # noqa: E402
 
-import torch  # noqa: E402
-
-from scripts.split_modality import split_modality  # noqa: E402
-from src.model_architectures.bert_encoder import BertEncoder  # noqa: E402
-
-BERT_MODEL_PATH = PROJECT_ROOT / "models" / "bert"
+# 注意：torch/transformers/sklearn 一律延迟到 main() 内 import——
+# 2GB cgroup 下父子进程共享额度，预计算子进程运行期间父进程必须保持轻基线
 INPUT_CSV = PROJECT_ROOT / "processed_dataset" / "dataset_1.csv"
 
 
@@ -113,6 +110,7 @@ def main():
     del df
     gc.collect()
     print("转调 split_modality(dataset_id=1, split_id=0) ...\n")
+    from scripts.split_modality import split_modality  # noqa: E402 延迟重导入
     split_modality(dataset_id=1, split_id=0)
     print("\n完成。后续: make_openset_split --dataset_id 1 --source_split_id 0 "
           f"--hold_out_classes {MERGED_LABEL_MAPPING['Web Attack']} ...")
