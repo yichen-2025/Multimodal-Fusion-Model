@@ -26,10 +26,24 @@ def main():
     ap.add_argument("--texts", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch", type=int, default=2)
+    # 分块模式：--chunk-size > 0 时只处理第 chunk_index 块并落盘 .partN
+    # （500MB 无卡容器存在 ~30-40 分钟窗口的外部 SIGKILL，机制未明；
+    #   分块 checkpoint + 重试使任何一次死亡最多损失一块）
+    ap.add_argument("--chunk-size", type=int, default=0)
+    ap.add_argument("--chunk-index", type=int, default=0)
     args = ap.parse_args()
 
-    texts = json.loads(Path(args.texts).read_text(encoding="utf-8"))
-    print(f"texts={len(texts)}", flush=True)
+    all_texts = json.loads(Path(args.texts).read_text(encoding="utf-8"))
+    out_path = args.out
+    if args.chunk_size > 0:
+        lo = args.chunk_index * args.chunk_size
+        hi = min(lo + args.chunk_size, len(all_texts))
+        texts = all_texts[lo:hi]
+        out_path = f"{args.out}.part{args.chunk_index}"
+        print(f"chunk={args.chunk_index} rows={len(texts)} [{lo}:{hi}]", flush=True)
+    else:
+        texts = all_texts
+        print(f"texts={len(texts)}", flush=True)
 
     enc = BertEncoder(local_model_path=str(PROJECT_ROOT / "models" / "bert"),
                       batch_size=args.batch, force_cpu=True)
@@ -37,8 +51,8 @@ def main():
     with torch.no_grad():
         embs = enc(texts)
     arr = embs.cpu().numpy().astype(np.float32)
-    np.save(args.out, arr)
-    print(f"saved {args.out} shape={arr.shape}", flush=True)
+    np.save(out_path, arr)
+    print(f"saved {out_path} shape={arr.shape}", flush=True)
 
 
 if __name__ == "__main__":
