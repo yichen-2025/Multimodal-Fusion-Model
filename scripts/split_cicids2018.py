@@ -27,6 +27,7 @@ from utils.flow_features import (  # noqa: E402
 )
 from utils.schema_registry import get_schema_by_key  # noqa: E402
 import gc  # noqa: E402
+import json  # noqa: E402
 import os  # noqa: E402
 
 import torch  # noqa: E402
@@ -91,20 +92,26 @@ def main():
     # 500MB 级无卡容器：先小 batch 编码落盘并释放模型，再让红线脚本走缓存模式）
     cache_path = os.environ.get("E12_EMB_CACHE")
     if cache_path and not os.path.exists(cache_path):
-        bs = int(os.environ.get("E12_CPU_BATCH", "4"))
-        print(f"[预计算] 生成 BERT 嵌入缓存 {cache_path}（batch={bs}）...")
+        bs = int(os.environ.get("E12_CPU_BATCH", "2"))
+        print(f"[预计算] 生成 BERT 嵌入缓存 {cache_path}（batch={bs}，独立最小进程）...")
         texts = df.apply(generate_text_description, axis=1).tolist()
-        enc = BertEncoder(local_model_path=str(BERT_MODEL_PATH), batch_size=bs)
-        enc.eval()
-        with torch.no_grad():
-            embs = enc(texts)
-        arr = embs.cpu().numpy().astype(np.float32)
-        np.save(cache_path, arr)
-        print(f"[预计算] 缓存落盘 {arr.shape} (rss={_rss_mb()}MB)")
-        del enc, embs, arr, texts
+        texts_json = Path(cache_path).with_suffix(".texts.json")
+        texts_json.write_text(json.dumps(texts, ensure_ascii=False), encoding="utf-8")
+        del texts
+        gc.collect()
+        import subprocess
+        env = dict(os.environ)
+        subprocess.run(
+            [sys.executable, str(PROJECT_ROOT / "scripts" / "precompute_bert_embeddings.py"),
+             "--texts", str(texts_json), "--out", cache_path, "--batch", str(bs)],
+            check=True, env=env)
+        texts_json.unlink(missing_ok=True)
+        print(f"[预计算] 缓存落盘 (rss={_rss_mb()}MB)")
         gc.collect()
     elif cache_path:
         print(f"[缓存] 使用已有嵌入缓存 {cache_path}")
+    del df
+    gc.collect()
     print("转调 split_modality(dataset_id=1, split_id=0) ...\n")
     split_modality(dataset_id=1, split_id=0)
     print("\n完成。后续: make_openset_split --dataset_id 1 --source_split_id 0 "
