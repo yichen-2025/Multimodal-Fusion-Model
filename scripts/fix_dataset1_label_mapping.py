@@ -21,16 +21,24 @@ def main():
                sorted(MERGED_LABEL_MAPPING.items(), key=lambda kv: kv[1])
                if code < 90}
     assert mapping[UNKNOWN_HOLDOUT] == max(mapping.values()), "留出家族必须持最大码"
+    names = {code: name for name, code in mapping.items()}
     for split in ["split_0", "split_openset_0"]:
         p = PROJECT_ROOT / "split_data" / "dataset_1" / split / "label_mapping.json"
         if not p.exists():
             print(f"{p}: 不存在，跳过")
             continue
         old = json.loads(p.read_text(encoding="utf-8"))
-        p.write_text(json.dumps(mapping, indent=2, ensure_ascii=False), encoding="utf-8")
+        if split == "split_0":
+            out = dict(mapping)  # 名->码
+        else:
+            # openset 原格式为 码->名，且末码为 unknown；仅校正已知类名字，保留 unknown 条目
+            max_code = max(mapping.values())
+            out = {str(c): names[c] for c in sorted(names)}
+            out[str(max_code + 1)] = "unknown"
+        p.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"=== {p.name} ({split}) ===")
         print("old:", json.dumps(old, ensure_ascii=False))
-        print("new:", json.dumps(mapping, ensure_ascii=False))
+        print("new:", json.dumps(out, ensure_ascii=False))
 
 
 if __name__ == "__main__":
