@@ -49,20 +49,27 @@ KNOWN_GLITCH_LABELS = {"Label"}
 
 # 合并后训练口径（草案）：Web 三类合并为 Web Attack 家族；合并阈值规则与 dataset_200 一致
 MERGED_LABEL_MAPPING = {
+    # 2026-12-17 跑数前重排（用户确认）：已知类 0..9 连续 + 留出家族 Web Attack=10（最大码，
+    # 使 openset unknown_label 无冲突）。退化类给隔离码 90/91，清洗时显式剔除并登记。
     "Benign": 0,
-    "FTP-BruteForce": 1,
-    "SSH-Bruteforce": 2,
-    "DoS attacks-GoldenEye": 3,
-    "DoS attacks-Slowloris": 4,
-    "DoS attacks-SlowHTTPTest": 5,
+    "Bot": 1,
+    "DDoS attacks-LOIC-HTTP": 2,
+    "DDOS attack-HOIC": 3,
+    "DDOS attack-LOIC-UDP": 4,
+    "DoS attacks-GoldenEye": 5,
     "DoS attacks-Hulk": 6,
-    "Bot": 7,
+    "DoS attacks-Slowloris": 7,
     "Infilteration": 8,
-    "Web Attack": 9,          # ← Brute Force -Web / Brute Force -XSS / SQL Injection
-    "DDOS attack-HOIC": 10,
-    "DDOS attack-LOIC-UDP": 11,
-    "DDoS attacks-LOIC-HTTP": 12,
+    "SSH-Bruteforce": 9,
+    "Web Attack": 10,         # ← Brute Force -Web / Brute Force -XSS / SQL Injection（留出家族）
+    "FTP-BruteForce": 90,           # 退化：5000 行池仅 4 个唯一 78 维向量
+    "DoS attacks-SlowHTTPTest": 91,  # 退化：5000 行池仅 5 个唯一 78 维向量
 }
+
+# 退化类登记（2026-12-17 跑数前，用户确认口径）：唯一特征向量数 < TARGET_PER_CLASS(769)，
+# 作为已知类不可训练。主实验剔除；重复填充消融变体另立 C-37 预注册，不得混入主 split。
+DEGENERATE_CLASSES = ("FTP-BruteForce", "DoS attacks-SlowHTTPTest")
+DEGENERATE_CODES = frozenset(MERGED_LABEL_MAPPING[f] for f in DEGENERATE_CLASSES)
 
 # 文本分支：与 dataset_200 同一 20 字段口径（numeric_template 同源设定），
 # 实际可保留字段以真实 CSV 列名交集为准（validate 阶段强制校验）

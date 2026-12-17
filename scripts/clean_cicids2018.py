@@ -43,6 +43,7 @@ from dataset_schemas.cicids2018 import (  # noqa: E402
     KNOWN_GLITCH_LABELS,
     MERGED_LABEL_MAPPING,
     RAW_COLUMNS,
+    DEGENERATE_CODES,
     RAW_FAMILY,
     RAW_LABEL_MAPPING,
 )
@@ -272,6 +273,27 @@ def main():
     df = df.drop_duplicates(subset=canon_cols, keep="first")
     n_dup = before - len(df)
     print(f"跨标签冲突剔除 {n_conflict} 行 / 组内重复剔除 {n_dup} 行 / 去重后 {len(df)} 行")
+
+    # 退化类核查（2026-12-17 跑数前决策，见 schema DEGENERATE_CLASSES）：
+    # 去重后每类行数 = 该类唯一 78 维特征向量数；登记的退化类必须实证一致，禁止静默扩缩
+    class_unique = df["Label"].value_counts()
+    print("去重后每类唯一向量数:")
+    for code, cnt in sorted(class_unique.items()):
+        name = next(k for k, v in MERGED_LABEL_MAPPING.items() if v == code)
+        print(f"  {code:3d} {name:<26s} = {cnt}")
+    degen_codes = set(DEGENERATE_CODES)
+    degen_found = {c for c in degen_codes if int(class_unique.get(c, 0)) < TARGET_PER_CLASS}
+    if degen_found != degen_codes:
+        raise ValueError(f"登记的退化类与数据实证不符: 登记={sorted(degen_codes)}, "
+                         f"实证={sorted(degen_found)}（须人工重新登记，禁止静默）")
+    nondegen_low = sorted(int(c) for c in class_unique.index
+                          if c not in degen_codes and int(class_unique[c]) < TARGET_PER_CLASS)
+    if nondegen_low:
+        raise ValueError(f"未登记类唯一向量数不足 {TARGET_PER_CLASS}: {nondegen_low}"
+                         f"（须先登记为退化类再剔除，禁止静默）")
+    n_degen_rows = int(df["Label"].isin(degen_codes).sum())
+    df = df[~df["Label"].isin(degen_codes)]
+    print(f"退化类剔除 {n_degen_rows} 行（codes={sorted(degen_codes)}，主实验口径；重复填充消融见 C-37）")
 
     # balanced 截断
     parts = []
