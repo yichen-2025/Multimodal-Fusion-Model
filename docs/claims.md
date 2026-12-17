@@ -84,7 +84,7 @@
 | C-23 | 冻结 LLM 主体（`A0_frozen`）与 LoRA 是 trade-off | 已证实 | `A0_frozen − A0*`：AUROC +3.47pp [+2.96, +3.99]、`tpr@fpr=1%` −2.68pp [−5.29, −0.08]、recsim −7.57pp [−10.74, −4.39]（n=3，t-CI）｜`results/2026-11-03/ood_fair_encoder_table_n5.md` | n=3，未补 seed；训练成本仅约 `A0*_last` 的 1/3 |
 | C-24 | A3 加 `text_adapter` 能提升 OOD | **未支持** | `A3_adapter − A3`：AUROC +0.60pp、`tpr@fpr=1%` −3.74pp、recsim −1.72pp，n=5 全部跨零；闭集 known_acc 0.9403 vs 0.9253｜`results/2026-11-03/ood_fair_encoder_table_n5.md` | adapter 只加在冻结 BERT 之后，未做 joint finetune |
 | C-28 | **机制优先的负结果论文：E0–E8 预注册** | **部分证实** | 预注册见 §5.1（2026-11-19 跑数前登记）；结果回填见 §5.2：E0 0.9855、E8.1 R² 0.498/0.691、E8.2 `I`≈0（HGB −0.020）、E8.4 旧产物不可采信（同估计器 Δ≈0）、E3 0.1281（未支持）、E4 Δ=0、E5 0.1462、E6 未达标（均未支持）；E7 描述性；E8.3 文本翻转 2.42%（通过；阳性对照 66.2% 推翻「不读文本」解读，E8.4 仍待检验）；E10（§5.5）全 79 字段文本 R=0.059/0.013/−0.003（logreg/mlp/hgb），正例 R=0.168/0.065（CI>0，未达 0.30） | 单数据集（`dataset_200 / split_openset_0`）、单模型（`qwen2.5-1.5b` + `bert`）、**无人类评测**；门槛锁定后不得事后调整 |
-| C-31 | 跨数据集复现：C-25 的「无开集增益」在第二数据集上复现（E12） | **待检验** | 预注册见 §5.7；**尚无结果**。设计：CIC-IDS2018（首选）/ UNSW-NB15（备选），各自独立开集划分、留出 1 个家族；E0 / A3 / A0\* 三臂 × 5 seed | 不改变 C-25/C-28 口径；**禁止** train-on-A / test-on-B；两档分别立结论，不得合并为「跨数据集泛化」 |
+| C-31 | 跨数据集复现：C-25 的「无开集增益」在第二数据集上复现（E12） | **已证实（第一档 CIC-IDS2018）** | 预注册见 §5.7；**结果回填（2026-12-17）**：主判据 `A0* − A3` `tpr@fpr=1%` **+2.01pp**，配对 bootstrap（B=4000，test 行 + seed 双重重采样）CI **[−3.71, +8.81]**（p=0.392）**跨零** → 「复现未检出增益」，与 C-25 同方向；样本级 CI [+0.47, +5.58]（p=0.014）并列如实报告，判据口径以 sample+seed 为准。次判据：`auroc_genuine` +6.60pp [+2.98, +10.35]（不跨零）、`unknown_recall_simulated` −2.61pp [−6.93, +1.52]（跨零）。产物：`results/2026-12-17/bootstrap_ood_ci_dataset1_e12.json`（复算校验 0 不一致）、45 头 oid 98–142（`config/ood_report_whitelist_dataset1.json`）、`scripts/bootstrap_ood_ci_dataset1.py`（判据逻辑复刻 C-25 口径） | 不改变 C-25/C-28 口径；**禁止** train-on-A / test-on-B；两档分别立结论，不得合并为「跨数据集泛化」；第二档 UNSW-NB15 未做，不影响第一档判定 |
 | C-32 | 模型家族无关性：C-25 的「无增益」不依赖 Qwen 家族（E13） | **待检验** | 预注册见 §5.8；**尚无结果**。设计：`dataset_200` 不变，1 个非 Qwen 1B 级（Llama-3.2-1B / GLM-Edge-1.5B），只跑 A0\* 一臂 + A3 对照，3 seed | 只覆盖 1 个非 Qwen 家族；不覆盖全参微调与 API 模型；7B 家族可选，不改变判据 |
 | C-33 | LLM 编码器（A0\*）相对 BERT（A3）在 `tpr@fpr=1%` 上的增益 95% 上界为 **+12.6pp** | 已证实（负向上界，描述性） | `A0*−A3` = +1.87pp，t-CI [−8.85, +12.59]（n=5，seed 配对）；据此仅排除 >12.6pp 的增益，2–5pp 小增益无法排除｜`results/2026-11-03/ood_multiseed_fair_encoder_n5.json`、`bootstrap_ood_ci_fair_encoder_n5.json` | 单数据集/单家族/单 1.5B；**不与 C-25 的状态混写**；正文引 C-33，不引 C-25 的 `未支持`；不得写成"无增益" |
 | C-34 | 文本相对数值特征的独立增量 `R` ≤ **0.082**（logreg 档 CI 上界），四组合点估计 0.052–0.059 | 已证实（负向上界，logreg 档） | E8 0.057、E10-a 0.0588 CI[0.041,0.082]、E11 0.0523；取已登记最大上界 0.082 为保守值；mlp 0.0099–0.0131、hgb −0.0073（天花板效应）｜`results/2026-11-19/e8_audit/`、`results/2026-11-20/e10_full79*/`、`e11_text20_g6*/` | **不可跨估计器比较**；上界仅对 logreg 容量档成立；C-28 状态不变；不得写"文本无独立信息"；E8.4 的 −1.33pp 须并置并标容量混叠 |
@@ -258,6 +258,15 @@
 - **退化类登记（2026-12-17 用户确认口径）**：`FTP-BruteForce`（5000 采样池仅 4 个唯一 78 维向量）与 `DoS attacks-SlowHTTPTest`（仅 5 个）作为已知类不可训练（CICFlowMeter 对该两类输出常数特征），主实验剔除（schema 隔离码 90/91，清洗脚本实证核查登记值与数据一致）；重复填充消融变体另立 C-37（§5.11），**不得混入主 split**。已知类构成（10 类）：Benign / Bot / DDoS attacks-LOIC-HTTP / DDOS attack-HOIC / DDOS attack-LOIC-UDP / DoS attacks-GoldenEye / DoS attacks-Hulk / DoS attacks-Slowloris / Infilteration / SSH-Bruteforce。
 - **数据规模**：`processed_dataset/dataset_1.csv` 8459 行 × 79 列；openset `split_data/dataset_1/split_openset_0/`：train 5382（known only）/ val 820（含 50 genuine unknown）/ test 1718（known 1400 + genuine 180 + simulated 138）；`allow_mixed_calibration` 已声明，下游报告须标注 mixed-calibration。
 - **名字表校正**：红线 `split_modality.py` 以 IDS2017 label_config 渲染 `label_mapping.json`（名字与 dataset_1 实际类错位），由非红线 `scripts/fix_dataset1_label_mapping.py` 按 schema 校正（仅名字表，npz 码值零改动，已过 npz 码值一致性验证）。
+
+
+**结果回填（2026-12-17，E12 第一档跑完后）**：
+
+- **主判据**：`A0* − A3` 的 `tpr@fpr=1%` = **+2.01pp**，配对 bootstrap（B=4000，test 行 + seed 双重重采样）CI **[−3.71, +8.81]**（p=0.392）→ **CI 跨零 →「复现未检出增益」**（与 C-25 同方向；按本节边界不得写「证明无增益」）。样本级 CI [+0.47, +5.58]（p=0.014）并列如实报告；判据口径按本节"同时重采样 test 行与 seed"以 sample+seed 为准。
+- **次判据（成对报告，不作否决）**：`auroc_genuine` +6.60pp [+2.98, +10.35]（不跨零，LLM 臂 AUROC 占优）；`unknown_recall_simulated` −2.61pp [−6.93, +1.52]（跨零）。AUROC 占优与低 FPR 工作点不占优并存，形态与 C-03/C-06 的 trade-off 一致。
+- **产物**：`results/2026-12-17/bootstrap_ood_ci_dataset1_e12.json`（复算校验 0 不一致）；15 backbone（3 臂 × 5 seed，映射 `/root/autodl-tmp/e12_model_map.json`，冒烟重复已去重）× 3 head seed = **45 头（oid 98–142）**，白名单 `config/ood_report_whitelist_dataset1.json` 逐头锁定；bootstrap 脚本 `scripts/bootstrap_ood_ci_dataset1.py`（判据逻辑逐位复刻 C-25 口径，仅改 NPZ/VARIANTS/白名单三处常量）。
+- **E0 臂实现注记**：预注册"E0（79 维数值 MLP）"以现有变体 `A0*_no_text` 实现（`scripts/train.py:68` 无独立 E0 变体），batch/epoch/lr 与 §8.2 形态一致；该映射于训练启动前（2026-12-17）登记。
+- 第二档 UNSW-NB15（C-36，§5.10）未做；第一档判定独立成立，不得与 dataset_200 数字混算。
 
 ### 5.8 C-32 预注册：E13 模型家族（2026-11-22，**跑数前**）
 
