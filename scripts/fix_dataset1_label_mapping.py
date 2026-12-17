@@ -31,10 +31,11 @@ def main():
         if split == "split_0":
             out = dict(mapping)  # 名->码
         else:
-            # openset 原格式为 码->名，且末码为 unknown；仅校正已知类名字，保留 unknown 条目
-            max_code = max(mapping.values())
-            out = {str(c): names[c] for c in sorted(names)}
-            out[str(max_code + 1)] = "unknown"
+            # openset 原格式为 码->名；留出家族持最大码，在 openset 中即 unknown_label，
+            # 码值不变仅名字改为 unknown（与 make_openset_split 的 unknown_label 一致）
+            holdout_code = max(mapping.values())
+            out = {str(c): names[c] for c in sorted(names) if c != holdout_code}
+            out[str(holdout_code)] = "unknown"
         p.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"=== {p.name} ({split}) ===")
         print("old:", json.dumps(old, ensure_ascii=False))
