@@ -251,6 +251,14 @@
 
 **附录（2026-12-14，跑数前锁定）**：第一档 CIC-IDS2018 的留出家族锁定为 `Web Attack`（= Brute Force -Web / Brute Force -XSS / SQL Injection 合并家族，`dataset_schemas/cicids2018.py` MERGED_LABEL_MAPPING 编码 9）。理由：与 dataset_200 的 Web Attack 留出在语义上平行，跨数据集开集划分可比性最强。样本量待真实 CSV 下载后以 `validate_dataset_schema.py` 输出复核；若实际样本量不支持开集评估，按 §5.7 边界另行登记后再议，**不得静默更换家族**。
 
+**附录（2026-12-17，跑数前补充登记，不改 2026-12-14 附录）**：
+
+- **码值重排**：`MERGED_LABEL_MAPPING` 于 2026-12-17（跑数前、训练未启动）重排为已知类 0..9 连续 + 留出家族 `Web Attack` = 10（最大码）。理由：openset 构造要求 known_classes 连续且 unknown_label 无冲突（`CaliberError` 实证拦截）；重排不改变家族构成与留出语义，2026-12-14 附录中"编码 9"以此为准更新为"编码 10"。
+- **留出家族样本量复核**：Web Attack 合并家族原始 928 行（Brute Force -Web 611 / Brute Force -XSS 230 / SQL Injection 87），去重后 859 唯一 78 维向量，balanced 截断 769 行；openset 中 val genuine unknown 50 + test genuine unknown 154，规模支持开集评估。
+- **退化类登记（2026-12-17 用户确认口径）**：`FTP-BruteForce`（5000 采样池仅 4 个唯一 78 维向量）与 `DoS attacks-SlowHTTPTest`（仅 5 个）作为已知类不可训练（CICFlowMeter 对该两类输出常数特征），主实验剔除（schema 隔离码 90/91，清洗脚本实证核查登记值与数据一致）；重复填充消融变体另立 C-37（§5.11），**不得混入主 split**。已知类构成（10 类）：Benign / Bot / DDoS attacks-LOIC-HTTP / DDOS attack-HOIC / DDOS attack-LOIC-UDP / DoS attacks-GoldenEye / DoS attacks-Hulk / DoS attacks-Slowloris / Infilteration / SSH-Bruteforce。
+- **数据规模**：`processed_dataset/dataset_1.csv` 8459 行 × 79 列；openset `split_data/dataset_1/split_openset_0/`：train 5382（known only）/ val 820（含 50 genuine unknown）/ test 1718（known 1400 + genuine 180 + simulated 138）；`allow_mixed_calibration` 已声明，下游报告须标注 mixed-calibration。
+- **名字表校正**：红线 `split_modality.py` 以 IDS2017 label_config 渲染 `label_mapping.json`（名字与 dataset_1 实际类错位），由非红线 `scripts/fix_dataset1_label_mapping.py` 按 schema 校正（仅名字表，npz 码值零改动，已过 npz 码值一致性验证）。
+
 ### 5.8 C-32 预注册：E13 模型家族（2026-11-22，**跑数前**）
 
 > 依据：执行总纲 v1.10 §5 E13。**门槛在跑数前锁定。**
@@ -282,6 +290,35 @@
 | 与旧条目关系 | C-20 / C-25 / C-28 的状态与数值不变；C-33–C-35 只增不减，不得反向覆盖 |
 
 写作映射：台账 `未支持` → 正文"未检出 / 上界"；正文引 C-33–C-35，不引 C-25 的 `未支持` 标签。
+
+### 5.10 C-36 预注册：UNSW-NB15 独立信源档（2026-12-17，**跑数前**）
+
+> 依据：执行总纲 §1.3 流程 + `plan/2026-12-14.md` §3.7。**本节在任何 UNSW 下载/清洗动作之前写入。**
+
+**目的**：检验同源（text = f(features)）与独立信源（text 携带数值之外的信息）在开集主判据上的差异方向，即独立文本信源是否为融合增益的必要条件（对 C2 / C-25 机制结论的检验性实验）。
+
+**数据与设计**：
+
+- 数据：UNSW-NB15，`text_format=independent_fields`；文本字段取自数值分支之外的原始字段，且必须从数值分支中排除（防同源冗余）。
+- schema：新增 `dataset_schemas/unsw_nb15.py` 独立适配层（红线文件零改动）；清洗/划分入口脚本独立新增，复用 `utils/schema_registry.py` 闸门。
+- 留出家族：跑数前锁定并回写本节附录；样本量以清洗产物复核。
+- 三臂与 seed 与 C-31 第一档一致；**禁止 train-on-A / test-on-B**。
+
+**主判据（只此一条）**：`A0* − A3` 的 `tpr@fpr=1%` 配对 bootstrap（B=4000）95% CI，解读规则同 §5.7（跨零=未检出增益；下界>0 且点估计≥2pp=检出增益；上界<0=LLM 更差）。
+
+**次判据（成对报告，不作否决）**：`auroc_genuine`、recsim@95、条件互信息 R（须标注估计器容量档）。
+
+**边界**：状态**待检验**；结果只追加新条目，不修改 C-01–C-35 与 C-31 门槛；与 C-31 第一档分别判定、分别写。
+
+### 5.11 C-37 预注册：E12 退化类重复填充消融（2026-12-17，**跑数前**）
+
+> 动机：CIC-IDS2018 的 `FTP-BruteForce` / `DoS attacks-SlowHTTPTest` 在 78 维特征空间分别只有 4/5 个唯一向量（CICFlowMeter 常数输出），主实验（C-31）已剔除（§5.7 附录 2026-12-17）。本消融检验该剔除是否影响主判据结论。
+
+**设计**：生成重复填充变体划分（独立目录，类内重复组保留至截断上限），仅跑 A3 一臂（3 seed）+ 主 split 同臂对照；**不得**改动主 split、C-31 门槛与三臂构成。
+
+**判据（登记性，不作门槛）**：两口径下 A3 的 `tpr@fpr=1%` / `auroc_genuine` 成对报告；若纳入退化类使结论方向翻转，必须升级为主实验重判（另立条目）并复核泄漏。
+
+**边界**：仅限 dataset_1；重复填充类的 train/test 特征向量完全重合，其 per-class 指标须单独披露为"背答案"口径，不得纳入未披露的汇总均值。
 
 ## 6. 产物索引
 
